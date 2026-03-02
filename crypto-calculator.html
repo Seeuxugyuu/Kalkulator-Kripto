@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto EL Kalkulator</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #2b2b2b;          /* Abu-abu gelap untuk background utama */
+    --surface: #333333;     /* Abu-abu yang sedikit lebih terang untuk kotak panel */
+    --surface2: #3d3d3d;    /* Untuk elemen yang lebih menonjol */
+    --border: #4a4a4a;      /* Warna garis tepi */
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --text: #ffffff;        /* Pastikan teks tetap putih agar kontras */
+    --text-muted: #b0b0b0;
+    --glow: rgba(255, 255, 255, 0.1);
+    /* ... sisa variabel lainnya tetap ... */
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 32px 40px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px;            /* Ukuran kotak diperkecil dari 40px */
+    height: 32px;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;       /* Biar gambar nggak luber keluar kotak */
+}
+
+  .logo-icon img {
+    width: 100%;            /* Gambar bakal selebar kotak di atas */
+    height: 100%;           /* Tinggi gambar bakal setinggi kotak di atas */
+    object-fit: contain;    /* Ini paling penting biar gambar nggak gepeng/distorsi */
+  }
+
+  .main-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    /* TAMBAHKAN INI UNTUK MEMBALIK HITAM JADI PUTIH */
+    filter: invert(100%); 
+  }
+
+  .logo-text h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--text), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-text p {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .header-badge {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+    border: 1px solid;
+  }
+  .badge-purple { border-color: var(--accent); color: var(--accent); background: rgba(124,58,237,0.1); }
+  .badge-cyan { border-color: var(--accent2); color: var(--accent2); background: rgba(6,182,212,0.1); }
+  .badge-amber { border-color: var(--accent3); color: var(--accent3); background: rgba(245,158,11,0.1); }
+
+  /* Main layout */
+  .app {
+    position: relative;
+    z-index: 5;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Cipher tabs */
+  .cipher-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    flex: 1;
+    min-width: 130px;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .tab-btn .tab-icon { font-size: 15px; }
+
+  .tab-btn:hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 0 20px var(--glow);
+  }
+
+  /* Panel */
+  .panel {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cipher info banner */
+  .cipher-info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .cipher-info-icon {
+    font-size: 36px;
+    flex-shrink: 0;
+  }
+
+  .cipher-info h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .cipher-info p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .cipher-info .formula {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent2);
+    background: rgba(6,182,212,0.08);
+    padding: 6px 10px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .card-header h3 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-header h3 span { font-size: 14px; }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    background: transparent;
+    border: none;
+    padding: 16px 20px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+  }
+
+  textarea::placeholder { color: var(--text-dim); }
+
+  /* Controls */
+  .controls-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .field input, .field select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+  }
+
+  .field .hint {
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: none;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 4px 15px rgba(124,58,237,0.4);
+  }
+
+  .btn-primary:hover {
+    background: #6d28d9;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(124,58,237,0.5);
+  }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border);
+    transform: translateY(-1px);
+  }
+
+  .btn-cyan {
+    background: rgba(6,182,212,0.15);
+    color: var(--accent2);
+    border: 1px solid rgba(6,182,212,0.3);
+  }
+
+  .btn-cyan:hover {
+    background: rgba(6,182,212,0.25);
+    transform: translateY(-1px);
+  }
+
+  .btn-amber {
+    background: rgba(245,158,11,0.12);
+    color: var(--accent3);
+    border: 1px solid rgba(245,158,11,0.25);
+  }
+
+  .btn-amber:hover { background: rgba(245,158,11,0.2); }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(239,68,68,0.2);
+  }
+
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+  /* Alert */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: var(--mono);
+    margin-top: 12px;
+    display: none;
+  }
+
+  .alert.show { display: block; }
+  .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .alert-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: #6ee7b7; }
+  .alert-info { background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); color: #67e8f9; }
+
+  /* Copy button */
+  .copy-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: var(--mono);
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { color: var(--text); background: var(--border); }
+
+  /* Divider */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+
+  .divider span {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Arrow */
+  .arrow-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .arrow-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(124,58,237,0.2); }
+    50% { box-shadow: 0 0 0 8px rgba(124,58,237,0); }
+  }
+
+  /* Matrix input */
+  .matrix-grid {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .matrix-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .matrix-cell {
+    width: 54px;
+    height: 42px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .matrix-cell:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(124,58,237,0.15);
+  }
+
+  /* Enigma rotors */
+  .rotor-config {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .rotor-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .rotor-card h4 {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+
+  .rotor-display {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface2);
+    padding: 8px;
+    border-radius: 6px;
+    word-break: break-all;
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  /* Footer info */
+  .info-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .info-chip {
+    padding: 4px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-muted);
+  }
+
+  .footer {
+    position: relative;
+    z-index: 5;
+    text-align: center;
+    padding: 28px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+
+  @media (max-width: 768px) {
+    header { padding: 16px; }
+    .header-badge { display: none; }
+    .app { padding: 16px; }
+    .main-grid { grid-template-columns: 1fr; }
+    .cipher-tabs { gap: 2px; }
+    .tab-btn { min-width: 100px; font-size: 11px; }
+    .rotor-config { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <img src="lock.png" alt="Logo" class="main-logo">
+    </div>
+    <div class="logo-text">
+      <h1>Crypto EL Kalkulator</h1>
+      <p>JosJis &amp; Sing Penting Aman</p>
+    </div>
+  </div>
+  <div class="header-badge"></div>
+</header>
+
+<div class="app">
+
+  <!-- Tabs -->
+  <div class="cipher-tabs">
+    <button class="tab-btn active" onclick="switchTab('vigenere', this)">
+      <i data-lucide="key-round" class="tab-icon"></i> Vigenère
+    </button>
+    <button class="tab-btn" onclick="switchTab('affine', this)">
+      <i data-lucide="variable" class="tab-icon"></i> Affine
+    </button>
+    <button class="tab-btn" onclick="switchTab('playfair', this)">
+      <i data-lucide="layout-grid" class="tab-icon"></i> Playfair
+    </button>
+    <button class="tab-btn" onclick="switchTab('hill', this)">
+      <i data-lucide="binary" class="tab-icon"></i> Hill
+    </button>
+    <button class="tab-btn" onclick="switchTab('enigma', this)">
+      <i data-lucide="settings" class="tab-icon"></i> Enigma
+    </button>
+</div>
+
+  <!-- ==================== VIGENERE ==================== -->
+  <div id="panel-vigenere" class="panel active">
+    <div class="cipher-info">
+      <div class="cipher-info-icon"></div>
+      <div>
+        <h2>Vigenère Cipher</h2>
+        <p>Metode enkripsi polialfabetik menggunakan kata kunci (key) yang diulang sepanjang plaintext. Setiap huruf digeser sesuai huruf kunci yang bersesuaian. Lebih kuat dari Caesar cipher karena frekuensi karakter disamarkan.</p>
+        <div class="formula">Enkripsi: Ci = (Pi + Ki) mod 26 &nbsp;|&nbsp; Dekripsi: Pi = (Ci - Ki + 26) mod 26</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <h3><span></span> Plaintext / Input</h3>
+        </div>
+        <textarea id="vig-input" placeholder="Masukkan teks di sini...&#10;Contoh: HELLO WORLD"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3><span>#</span> Ciphertext / Output</h3>
+          <button class="copy-btn" onclick="copyText('vig-output')">⎘ Copy</button>
+        </div>
+        <textarea id="vig-output" placeholder="Hasil akan muncul di sini..." readonly></textarea>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div class="controls-grid">
+        <div class="field" style="grid-column: span 2">
+          <label> Kunci (Key)</label>
+          <input type="text" id="vig-key" placeholder="Masukkan kunci, contoh: SECRET" oninput="this.value=this.value.toUpperCase()">
+          <span class="hint">Hanya huruf A-Z. Kunci akan diulang sepanjang plaintext.</span>
+        </div>
+        <div class="field">
+          <label>Mode</label>
+          <select id="vig-mode">
+            <option value="encrypt"> Enkripsi</option>
+            <option value="decrypt"> Dekripsi</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processVigenere()">Proses</button>
+        <button class="btn btn-secondary" onclick="swapVigenere()">⇄ Swap</button>
+        <button class="btn btn-danger" onclick="clearPanel('vig')">✕ Clear</button>
+      </div>
+      <div id="vig-alert" class="alert"></div>
+      <div class="info-strip" id="vig-info" style="display:none">
+        <div class="info-chip" id="vig-chars">0 karakter</div>
+        <div class="info-chip" id="vig-key-disp">Kunci: —</div>
+        <div class="info-chip" id="vig-mode-disp">Mode: —</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AFFINE ==================== -->
+  <div id="panel-affine" class="panel">
+    <div class="cipher-info">
+      <div class="cipher-info-icon"></div>
+      <div>
+        <h2>Affine Cipher</h2>
+        <p>Varian substitusi monoalfabetik yang menggunakan fungsi matematika affine. Setiap huruf dienkripsi menggunakan dua parameter: a (harus koprim dengan 26) dan b (pergeseran). Lebih kuat dari Caesar namun tetap rentan terhadap analisis frekuensi.</p>
+        <div class="formula">Enkripsi: Ci = (a × Pi + b) mod 26 &nbsp;|&nbsp; Dekripsi: Pi = a⁻¹ × (Ci - b) mod 26</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header"><h3><span></span> Plaintext / Input</h3></div>
+        <textarea id="aff-input" placeholder="Masukkan teks di sini...&#10;Contoh: HELLO WORLD"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3><span></span> Ciphertext / Output</h3>
+          <button class="copy-btn" onclick="copyText('aff-output')">⎘ Copy</button>
+        </div>
+        <textarea id="aff-output" placeholder="Hasil akan muncul di sini..." readonly></textarea>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div class="controls-grid">
+        <div class="field">
+          <label>Parameter a</label>
+          <input type="number" id="aff-a" placeholder="1" value="7" min="1" max="25">
+          <span class="hint">Harus koprim dengan 26. Valid: 1,3,5,7,9,11,15,17,19,21,23,25</span>
+        </div>
+        <div class="field">
+          <label>Parameter b</label>
+          <input type="number" id="aff-b" placeholder="0" value="3" min="0" max="25">
+          <span class="hint">Nilai pergeseran (0–25)</span>
+        </div>
+        <div class="field">
+          <label>Mode</label>
+          <select id="aff-mode">
+            <option value="encrypt"> Enkripsi</option>
+            <option value="decrypt"> Dekripsi</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processAffine()">Proses</button>
+        <button class="btn btn-cyan" onclick="showValidA()">Nilai a Valid</button>
+        <button class="btn btn-secondary" onclick="swapAffine()">⇄ Swap</button>
+        <button class="btn btn-danger" onclick="clearPanel('aff')">✕ Clear</button>
+      </div>
+      <div id="aff-alert" class="alert"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PLAYFAIR ==================== -->
+  <div id="panel-playfair" class="panel">
+    <div class="cipher-info">
+      <div class="cipher-info-icon"></div>
+      <div>
+        <h2>Playfair Cipher</h2>
+        <p>Enkripsi digram (pasangan huruf) menggunakan matriks 5×5 yang dibuat dari kunci. Huruf J digabung dengan I. Plaintext dibagi jadi pasangan, lalu setiap pasangan dienkripsi berdasarkan posisi relatif dalam matriks (baris, kolom, atau persegi panjang).</p>
+        <div class="formula">Matriks 5×5 dari kunci → Enkripsi pasangan huruf menggunakan aturan baris/kolom/kotak</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header"><h3><span></span> Plaintext / Input</h3></div>
+        <textarea id="pf-input" placeholder="Masukkan teks di sini...&#10;Contoh: HELLO WORLD&#10;(J akan dianggap I)"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3><span></span> Ciphertext / Output</h3>
+          <button class="copy-btn" onclick="copyText('pf-output')">⎘ Copy</button>
+        </div>
+        <textarea id="pf-output" placeholder="Hasil akan muncul di sini..." readonly></textarea>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div class="controls-grid">
+        <div class="field" style="grid-column: span 2">
+          <label>Kunci (Key)</label>
+          <input type="text" id="pf-key" placeholder="Masukkan kunci, contoh: MONARCHY" oninput="this.value=this.value.toUpperCase(); updatePlayfairMatrix()">
+          <span class="hint">Huruf kunci digunakan pertama, lalu sisa alfabet (J=I). Duplikat dihapus.</span>
+        </div>
+        <div class="field">
+          <label>Mode</label>
+          <select id="pf-mode">
+            <option value="encrypt"> Enkripsi</option>
+            <option value="decrypt"> Dekripsi</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Matrix display -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:8px;">Matriks Playfair (Preview)</label>
+        <div id="pf-matrix-display" style="display:inline-grid;grid-template-columns:repeat(5,44px);gap:4px;">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processPlayfair()">Proses</button>
+        <button class="btn btn-secondary" onclick="swapPlayfair()">⇄ Swap</button>
+        <button class="btn btn-danger" onclick="clearPanel('pf')">✕ Clear</button>
+      </div>
+      <div id="pf-alert" class="alert"></div>
+    </div>
+  </div>
+
+  <!-- ==================== HILL ==================== -->
+  <div id="panel-hill" class="panel">
+    <div class="cipher-info">
+      <div class="cipher-info-icon"></div>
+      <div>
+        <h2>Hill Cipher</h2>
+        <p>Enkripsi polialfabetik berbasis aljabar linear matriks. Plaintext dibagi menjadi vektor n-dimensi, lalu dikalikan dengan matriks kunci n×n modulo 26. Matriks kunci harus memiliki invers modulo 26 (det ≠ 0 dan koprim dengan 26).</p>
+        <div class="formula">Enkripsi: C = (K × P) mod 26 &nbsp;|&nbsp; Dekripsi: P = (K⁻¹ × C) mod 26</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header"><h3><span></span> Plaintext / Input</h3></div>
+        <textarea id="hill-input" placeholder="Masukkan teks di sini...&#10;Contoh: HELLO"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3><span></span> Ciphertext / Output</h3>
+          <button class="copy-btn" onclick="copyText('hill-output')">Copy</button>
+        </div>
+        <textarea id="hill-output" placeholder="Hasil akan muncul di sini..." readonly></textarea>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div class="controls-grid">
+        <div class="field">
+          <label>Ukuran Matriks</label>
+          <select id="hill-size" onchange="updateHillMatrix()">
+            <option value="2">2×2</option>
+            <option value="3">3×3</option>
+          </select>
+          <span class="hint">Pilih dimensi matriks kunci</span>
+        </div>
+        <div class="field">
+          <label>Mode</label>
+          <select id="hill-mode">
+            <option value="encrypt"> Enkripsi</option>
+            <option value="decrypt"> Dekripsi</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:8px;">Matriks Kunci (K)</label>
+        <div id="hill-matrix-input"></div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-amber" onclick="fillDefaultMatrix()">Isi Default</button>
+          <button class="btn btn-cyan" onclick="checkHillDet()">Cek Determinan</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processHill()">Proses</button>
+        <button class="btn btn-secondary" onclick="swapHill()">⇄ Swap</button>
+        <button class="btn btn-danger" onclick="clearPanel('hill')">✕ Clear</button>
+      </div>
+      <div id="hill-alert" class="alert"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ENIGMA ==================== -->
+  <div id="panel-enigma" class="panel">
+    <div class="cipher-info">
+      <div class="cipher-info-icon"></div>
+      <div>
+        <h2>Enigma Machine Simulator</h2>
+        <p>Simulasi mesin Enigma Wehrmacht/Luftwaffe yang digunakan Jerman pada WWII. Terdiri dari plugboard (Steckerbrett), 3 rotor (I, II, III, IV, V) dengan notch, dan reflektor (UKW-B/C). Sifat resiprokal: enkripsi = dekripsi dengan setting yang sama.</p>
+        <div class="formula">Sinyal: Plugboard → Rotor3 → Rotor2 → Rotor1 → Reflektor → Rotor1 → Rotor2 → Rotor3 → Plugboard</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header"><h3><span></span> Plaintext / Input</h3></div>
+        <textarea id="enig-input" placeholder="Masukkan teks di sini...&#10;Contoh: HELLO WORLD&#10;&#10;Catatan: Enkripsi = Dekripsi dengan setting yang sama!"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3><span></span> Ciphertext / Output</h3>
+          <button class="copy-btn" onclick="copyText('enig-output')">Copy</button>
+        </div>
+        <textarea id="enig-output" placeholder="Hasil akan muncul di sini..." readonly></textarea>
+      </div>
+    </div>
+
+    <div class="controls-card">
+      <div style="margin-bottom:16px;">
+        <label style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);display:block;margin-bottom:10px;">Konfigurasi Rotor</label>
+        <div class="rotor-config">
+          <div class="rotor-card">
+            <h4>Rotor I (Kiri)</h4>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Tipe</label>
+              <select id="rotor1-type">
+                <option value="I">I</option>
+                <option value="II">II</option>
+                <option value="III" selected>III</option>
+                <option value="IV">IV</option>
+                <option value="V">V</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Posisi Awal</label>
+              <input type="text" id="rotor1-pos" value="A" maxlength="1" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <div class="field">
+              <label>Ring Setting</label>
+              <input type="number" id="rotor1-ring" value="1" min="1" max="26">
+            </div>
+          </div>
+          <div class="rotor-card">
+            <h4>Rotor II (Tengah)</h4>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Tipe</label>
+              <select id="rotor2-type">
+                <option value="I">I</option>
+                <option value="II" selected>II</option>
+                <option value="III">III</option>
+                <option value="IV">IV</option>
+                <option value="V">V</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Posisi Awal</label>
+              <input type="text" id="rotor2-pos" value="A" maxlength="1" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <div class="field">
+              <label>Ring Setting</label>
+              <input type="number" id="rotor2-ring" value="1" min="1" max="26">
+            </div>
+          </div>
+          <div class="rotor-card">
+            <h4>Rotor III (Kanan)</h4>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Tipe</label>
+              <select id="rotor3-type">
+                <option value="I" selected>I</option>
+                <option value="II">II</option>
+                <option value="III">III</option>
+                <option value="IV">IV</option>
+                <option value="V">V</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label>Posisi Awal</label>
+              <input type="text" id="rotor3-pos" value="A" maxlength="1" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <div class="field">
+              <label>Ring Setting</label>
+              <input type="number" id="rotor3-ring" value="1" min="1" max="26">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field" style="grid-column: span 2">
+          <label>🔌 Plugboard (Steckerbrett)</label>
+          <input type="text" id="enig-plugboard" placeholder="Contoh: AB CD EF GH (pasangan huruf dipisah spasi)" oninput="this.value=this.value.toUpperCase()">
+          <span class="hint">Masukkan pasangan huruf (maks 10 pasang), contoh: AZ BG CD. Kosongkan jika tidak pakai.</span>
+        </div>
+        <div class="field">
+          <label>Reflektor</label>
+          <select id="enig-reflector">
+            <option value="B">UKW-B (Wehrmacht)</option>
+            <option value="C">UKW-C</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="processEnigma()">Enkripsi / Dekripsi</button>
+        <button class="btn btn-amber" onclick="resetEnigmaDefaults()">↺ Reset Default</button>
+        <button class="btn btn-danger" onclick="clearPanel('enig')">✕ Clear</button>
+      </div>
+      <div id="enig-alert" class="alert"></div>
+      <div class="alert alert-info show" style="margin-top:12px;">
+        Enigma bersifat resiprokal: untuk mendekripsi, gunakan setting yang sama persis dan masukkan ciphertext.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="footer">
+  © 2026 EL Crypto — Kalkulator Kriptografi &nbsp;|&nbsp; GA USAH SOK SOK AN FULL MARGIN
+</footer>
+
+
+
+
+<script>
+// =========================================================
+// UTILITY FUNCTIONS
+// =========================================================
+function mod(n, m) { return ((n % m) + m) % m; }
+function charToNum(c) { return c.toUpperCase().charCodeAt(0) - 65; }
+function numToChar(n) { return String.fromCharCode(mod(n, 26) + 65); }
+function isAlpha(c) { return /[A-Za-z]/.test(c); }
+
+function showAlert(id, msg, type='error') {
+  const el = document.getElementById(id + '-alert');
+  el.textContent = msg;
+  el.className = `alert show alert-${type}`;
+  setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+function copyText(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.value).then(() => {
+    // brief visual feedback
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  
+  // Cari tombol yang diklik secara otomatis
+  const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.textContent.toLowerCase().includes(name));
+  if(btn) btn.classList.add('active');
+}
+
+function clearPanel(prefix) {
+  const fields = ['input', 'output'];
+  fields.forEach(f => {
+    const el = document.getElementById(prefix + '-' + f);
+    if (el) el.value = '';
+  });
+  const alert = document.getElementById(prefix + '-alert');
+  if (alert) alert.classList.remove('show');
+  const info = document.getElementById(prefix + '-info');
+  if (info) info.style.display = 'none';
+}
+
+// =========================================================
+// 1. VIGENÈRE CIPHER
+// =========================================================
+function vigenereProcess(text, key, encrypt) {
+  if (!key.match(/^[A-Z]+$/)) throw new Error('Kunci harus berupa huruf A-Z saja!');
+  let result = '';
+  let ki = 0;
+  for (let c of text) {
+    if (isAlpha(c)) {
+      const p = charToNum(c);
+      const k = charToNum(key[ki % key.length]);
+      result += encrypt ? numToChar(p + k) : numToChar(p - k + 26);
+      ki++;
+    } else {
+      result += c;
+    }
+  }
+  return result;
+}
+
+function processVigenere() {
+  const input = document.getElementById('vig-input').value;
+  const key = document.getElementById('vig-key').value.toUpperCase().trim();
+  const encrypt = document.getElementById('vig-mode').value === 'encrypt';
+  if (!input) { showAlert('vig', 'Masukkan teks terlebih dahulu!'); return; }
+  if (!key) { showAlert('vig', 'Masukkan kunci terlebih dahulu!'); return; }
+  try {
+    const result = vigenereProcess(input.toUpperCase(), key, encrypt);
+    document.getElementById('vig-output').value = result;
+    const info = document.getElementById('vig-info');
+    info.style.display = 'flex';
+    document.getElementById('vig-chars').textContent = result.replace(/[^A-Z]/g,'').length + ' karakter';
+    document.getElementById('vig-key-disp').textContent = 'Kunci: ' + key;
+    document.getElementById('vig-mode-disp').textContent = encrypt ? 'Mode: Enkripsi' : 'Mode: Dekripsi';
+    showAlert('vig', '✓ Berhasil diproses!', 'success');
+  } catch(e) { showAlert('vig', e.message); }
+}
+
+function swapVigenere() {
+  const i = document.getElementById('vig-input').value;
+  const o = document.getElementById('vig-output').value;
+  document.getElementById('vig-input').value = o;
+  document.getElementById('vig-output').value = i;
+  const mode = document.getElementById('vig-mode');
+  mode.value = mode.value === 'encrypt' ? 'decrypt' : 'encrypt';
+}
+
+// =========================================================
+// 2. AFFINE CIPHER
+// =========================================================
+const VALID_A = [1,3,5,7,9,11,15,17,19,21,23,25];
+
+function modInverse(a, m) {
+  for (let i = 1; i < m; i++) if ((a * i) % m === 1) return i;
+  return -1;
+}
+
+function affineProcess(text, a, b, encrypt) {
+  if (!VALID_A.includes(a)) throw new Error(`Nilai a=${a} tidak valid! Harus koprim dengan 26. Nilai valid: ${VALID_A.join(', ')}`);
+  if (b < 0 || b > 25) throw new Error('Nilai b harus antara 0–25!');
+  const aInv = modInverse(a, 26);
+  let result = '';
+  for (let c of text) {
+    if (isAlpha(c)) {
+      const p = charToNum(c);
+      result += encrypt ? numToChar(a * p + b) : numToChar(aInv * (p - b + 26));
+    } else result += c;
+  }
+  return result;
+}
+
+function processAffine() {
+  const input = document.getElementById('aff-input').value;
+  const a = parseInt(document.getElementById('aff-a').value);
+  const b = parseInt(document.getElementById('aff-b').value);
+  const encrypt = document.getElementById('aff-mode').value === 'encrypt';
+  if (!input) { showAlert('aff', 'Masukkan teks terlebih dahulu!'); return; }
+  if (isNaN(a) || isNaN(b)) { showAlert('aff', 'Masukkan nilai a dan b yang valid!'); return; }
+  try {
+    const result = affineProcess(input.toUpperCase(), a, b, encrypt);
+    document.getElementById('aff-output').value = result;
+    showAlert('aff', `✓ Berhasil! a=${a}, b=${b}, a⁻¹=${modInverse(a,26)}`, 'success');
+  } catch(e) { showAlert('aff', e.message); }
+}
+
+function swapAffine() {
+  const i = document.getElementById('aff-input').value;
+  const o = document.getElementById('aff-output').value;
+  document.getElementById('aff-input').value = o;
+  document.getElementById('aff-output').value = i;
+  const mode = document.getElementById('aff-mode');
+  mode.value = mode.value === 'encrypt' ? 'decrypt' : 'encrypt';
+}
+
+function showValidA() {
+  showAlert('aff', `Nilai a yang valid (koprim dengan 26): ${VALID_A.join(', ')}`, 'info');
+}
+
+// =========================================================
+// 3. PLAYFAIR CIPHER
+// =========================================================
+function buildPlayfairMatrix(key) {
+  key = key.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
+  const seen = new Set();
+  let chars = '';
+  for (let c of key + 'ABCDEFGHIKLMNOPQRSTUVWXYZ') {
+    if (!seen.has(c)) { seen.add(c); chars += c; }
+  }
+  const matrix = [];
+  for (let i = 0; i < 5; i++) matrix.push(chars.slice(i*5, i*5+5).split(''));
+  return matrix;
+}
+
+function findInMatrix(m, c) {
+  for (let r = 0; r < 5; r++)
+    for (let col = 0; col < 5; col++)
+      if (m[r][col] === c) return [r, col];
+  return null;
+}
+
+function playfairProcess(text, key, encrypt) {
+  const matrix = buildPlayfairMatrix(key);
+  text = text.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
+  // Prepare digrams
+  let prepared = '';
+  let i = 0;
+  while (i < text.length) {
+    const a = text[i];
+    const b = i + 1 < text.length ? text[i+1] : 'X';
+    if (a === b) { prepared += a + 'X'; i++; }
+    else { prepared += a + b; i += 2; }
+  }
+  if (prepared.length % 2 !== 0) prepared += 'X';
+
+  let result = '';
+  for (let j = 0; j < prepared.length; j += 2) {
+    const a = prepared[j], b = prepared[j+1];
+    const [r1,c1] = findInMatrix(matrix, a);
+    const [r2,c2] = findInMatrix(matrix, b);
+    const d = encrypt ? 1 : -1;
+    if (r1 === r2) {
+      result += matrix[r1][mod(c1+d,5)] + matrix[r2][mod(c2+d,5)];
+    } else if (c1 === c2) {
+      result += matrix[mod(r1+d,5)][c1] + matrix[mod(r2+d,5)][c2];
+    } else {
+      result += matrix[r1][c2] + matrix[r2][c1];
+    }
+  }
+  return result;
+}
+
+function updatePlayfairMatrix() {
+  const key = document.getElementById('pf-key').value || '';
+  const matrix = buildPlayfairMatrix(key);
+  const container = document.getElementById('pf-matrix-display');
+  container.innerHTML = '';
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const cell = document.createElement('div');
+      cell.style.cssText = `width:44px;height:44px;background:var(--bg);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent2);`;
+      cell.textContent = matrix[r][c];
+      container.appendChild(cell);
+    }
+  }
+}
+
+function processPlayfair() {
+  const input = document.getElementById('pf-input').value;
+  const key = document.getElementById('pf-key').value.trim();
+  const encrypt = document.getElementById('pf-mode').value === 'encrypt';
+  if (!input) { showAlert('pf', 'Masukkan teks terlebih dahulu!'); return; }
+  if (!key) { showAlert('pf', 'Masukkan kunci terlebih dahulu!'); return; }
+  try {
+    const result = playfairProcess(input, key, encrypt);
+    document.getElementById('pf-output').value = result;
+    showAlert('pf', `✓ Berhasil! ${result.length} karakter output.`, 'success');
+  } catch(e) { showAlert('pf', e.message); }
+}
+
+function swapPlayfair() {
+  const i = document.getElementById('pf-input').value;
+  const o = document.getElementById('pf-output').value;
+  document.getElementById('pf-input').value = o;
+  document.getElementById('pf-output').value = i;
+  const mode = document.getElementById('pf-mode');
+  mode.value = mode.value === 'encrypt' ? 'decrypt' : 'encrypt';
+}
+
+// =========================================================
+// 4. HILL CIPHER
+// =========================================================
+function getMatrixValues(size) {
+  const m = [];
+  for (let i = 0; i < size; i++) {
+    const row = [];
+    for (let j = 0; j < size; j++) {
+      const val = parseInt(document.getElementById(`hill-m-${i}-${j}`).value) || 0;
+      row.push(mod(val, 26));
+    }
+    m.push(row);
+  }
+  return m;
+}
+
+function matMul(A, B, mod26=true) {
+  const n = A.length;
+  const C = Array(n).fill(0).map(() => Array(n).fill(0));
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++)
+      for (let k = 0; k < n; k++)
+        C[i][j] += A[i][k] * B[k][j];
+  if (mod26) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) C[i][j] = mod(C[i][j], 26);
+  return C;
+}
+
+function matVecMul(M, v) {
+  return M.map(row => mod(row.reduce((s,x,i) => s + x*v[i], 0), 26));
+}
+
+function det2(m) { return m[0][0]*m[1][1] - m[0][1]*m[1][0]; }
+function det3(m) {
+  return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])
+       - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])
+       + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+}
+
+function matInverse2(m) {
+  const d = mod(det2(m), 26);
+  const dInv = modInverse(d, 26);
+  if (dInv === -1) return null;
+  return [
+    [mod(dInv * m[1][1], 26),  mod(-dInv * m[0][1] + 26*26, 26)],
+    [mod(-dInv * m[1][0] + 26*26, 26), mod(dInv * m[0][0], 26)]
+  ];
+}
+
+function matInverse3(m) {
+  const d = mod(det3(m), 26);
+  const dInv = modInverse(d, 26);
+  if (dInv === -1) return null;
+  const cofactors = [
+    [ m[1][1]*m[2][2]-m[1][2]*m[2][1], -(m[1][0]*m[2][2]-m[1][2]*m[2][0]),  m[1][0]*m[2][1]-m[1][1]*m[2][0]],
+    [-(m[0][1]*m[2][2]-m[0][2]*m[2][1]),  m[0][0]*m[2][2]-m[0][2]*m[2][0], -(m[0][0]*m[2][1]-m[0][1]*m[2][0])],
+    [ m[0][1]*m[1][2]-m[0][2]*m[1][1], -(m[0][0]*m[1][2]-m[0][2]*m[1][0]),  m[0][0]*m[1][1]-m[0][1]*m[1][0]]
+  ];
+  // transpose cofactors = adjugate
+  const adj = cofactors[0].map((_, ci) => cofactors.map(row => row[ci]));
+  return adj.map(row => row.map(x => mod(dInv * x, 26)));
+}
+
+function hillProcess(text, size, matrix, encrypt) {
+  const letters = text.toUpperCase().replace(/[^A-Z]/g, '');
+  // Pad to multiple of size
+  let padded = letters;
+  while (padded.length % size !== 0) padded += 'X';
+
+  const key = encrypt ? matrix : (size === 2 ? matInverse2(matrix) : matInverse3(matrix));
+  if (!key) throw new Error('Matriks kunci tidak memiliki invers modulo 26! Periksa determinan.');
+
+  let result = '';
+  for (let i = 0; i < padded.length; i += size) {
+    const vec = [];
+    for (let j = 0; j < size; j++) vec.push(charToNum(padded[i+j]));
+    const out = matVecMul(key, vec);
+    result += out.map(numToChar).join('');
+  }
+  return result;
+}
+
+function updateHillMatrix() {
+  const size = parseInt(document.getElementById('hill-size').value);
+  const container = document.getElementById('hill-matrix-input');
+  container.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'matrix-grid';
+  for (let i = 0; i < size; i++) {
+    const row = document.createElement('div');
+    row.className = 'matrix-row';
+    for (let j = 0; j < size; j++) {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.className = 'matrix-cell';
+      input.id = `hill-m-${i}-${j}`;
+      input.value = '0';
+      input.min = '0'; input.max = '25';
+      row.appendChild(input);
+    }
+    grid.appendChild(row);
+  }
+  container.appendChild(grid);
+}
+
+function fillDefaultMatrix() {
+  const size = parseInt(document.getElementById('hill-size').value);
+  const defaults2 = [[6,24],[1,13]];
+  const defaults3 = [[6,24,1],[13,16,10],[20,17,15]];
+  const vals = size === 2 ? defaults2 : defaults3;
+  for (let i = 0; i < size; i++)
+    for (let j = 0; j < size; j++)
+      document.getElementById(`hill-m-${i}-${j}`).value = vals[i][j];
+  showAlert('hill', '✓ Matriks default diisi. Determinan valid untuk 2×2 dan 3×3.', 'info');
+}
+
+function checkHillDet() {
+  const size = parseInt(document.getElementById('hill-size').value);
+  const m = getMatrixValues(size);
+  const d = size === 2 ? det2(m) : det3(m);
+  const dm = mod(d, 26);
+  const inv = modInverse(dm, 26);
+  if (inv === -1) {
+    showAlert('hill', `Determinan = ${d} ≡ ${dm} (mod 26). TIDAK memiliki invers mod 26! Ubah matriks.`, 'error');
+  } else {
+    showAlert('hill', `Determinan = ${d} ≡ ${dm} (mod 26). Invers = ${inv}. Matriks VALID ✓`, 'success');
+  }
+}
+
+function processHill() {
+  const input = document.getElementById('hill-input').value;
+  const size = parseInt(document.getElementById('hill-size').value);
+  const encrypt = document.getElementById('hill-mode').value === 'encrypt';
+  if (!input) { showAlert('hill', 'Masukkan teks terlebih dahulu!'); return; }
+  try {
+    const matrix = getMatrixValues(size);
+    const result = hillProcess(input, size, matrix, encrypt);
+    document.getElementById('hill-output').value = result;
+    showAlert('hill', `✓ Berhasil! Matriks ${size}×${size}, output ${result.length} karakter.`, 'success');
+  } catch(e) { showAlert('hill', e.message); }
+}
+
+function swapHill() {
+  const i = document.getElementById('hill-input').value;
+  const o = document.getElementById('hill-output').value;
+  document.getElementById('hill-input').value = o;
+  document.getElementById('hill-output').value = i;
+  const mode = document.getElementById('hill-mode');
+  mode.value = mode.value === 'encrypt' ? 'decrypt' : 'encrypt';
+}
+
+// =========================================================
+// 5. ENIGMA MACHINE SIMULATOR
+// =========================================================
+const ROTORS = {
+  'I':   { wiring: 'EKMFLGDQVZNTOWYHXUSPAIBRCJ', notch: 'Q' },
+  'II':  { wiring: 'AJDKSIRUXBLHWTMCQGZNPYFVOE', notch: 'E' },
+  'III': { wiring: 'BDFHJLCPRTXVZNYEIWGAKMUSQO', notch: 'V' },
+  'IV':  { wiring: 'ESOVPZJAYQUIRHXLNFTGKDCMWB', notch: 'J' },
+  'V':   { wiring: 'VZBRGITYUPSDNHLXAWMJQOFECK', notch: 'Z' }
+};
+
+const REFLECTORS = {
+  'B': 'YRUHQSLDPXNGOKMIEBFZCWVJAT',
+  'C': 'FVPJIAOYEDRZXWGCTKUQSBNMHL'
+};
+
+class EnigmaRotor {
+  constructor(type, position, ringSetting) {
+    this.wiring = ROTORS[type].wiring;
+    this.notch = ROTORS[type].notch;
+    this.position = charToNum(position);
+    this.ringSetting = ringSetting - 1;
+  }
+
+  forward(c) {
+    const idx = mod(c + this.position - this.ringSetting, 26);
+    const out = charToNum(this.wiring[idx]);
+    return mod(out - this.position + this.ringSetting, 26);
+  }
+
+  backward(c) {
+    const idx = mod(c + this.position - this.ringSetting, 26);
+    const out = this.wiring.indexOf(numToChar(idx));
+    return mod(out - this.position + this.ringSetting, 26);
+  }
+
+  atNotch() { return numToChar(this.position) === this.notch; }
+
+  step() { this.position = mod(this.position + 1, 26); }
+}
+
+function buildPlugboard(str) {
+  const pb = {};
+  for (let i = 0; i < 26; i++) pb[i] = i;
+  if (!str.trim()) return pb;
+  const pairs = str.trim().split(/\s+/);
+  for (const pair of pairs) {
+    if (pair.length !== 2) continue;
+    const a = charToNum(pair[0]), b = charToNum(pair[1]);
+    if (a !== b) { pb[a] = b; pb[b] = a; }
+  }
+  return pb;
+}
+
+function enigmaEncrypt(text, r1type, r1pos, r1ring, r2type, r2pos, r2ring, r3type, r3pos, r3ring, reflType, plugboardStr) {
+  const reflector = REFLECTORS[reflType];
+  const plugboard = buildPlugboard(plugboardStr);
+  const rotor1 = new EnigmaRotor(r1type, r1pos, r1ring);
+  const rotor2 = new EnigmaRotor(r2type, r2pos, r2ring);
+  const rotor3 = new EnigmaRotor(r3type, r3pos, r3ring);
+
+  let result = '';
+  for (const ch of text.toUpperCase()) {
+    if (!isAlpha(ch)) { result += ch; continue; }
+    let c = charToNum(ch);
+
+    // Stepping: double-step anomaly
+    if (rotor2.atNotch()) { rotor2.step(); rotor1.step(); }
+    else if (rotor3.atNotch()) rotor2.step();
+    rotor3.step();
+
+    // Plugboard in
+    c = plugboard[c];
+    // Rotors forward
+    c = rotor3.forward(c);
+    c = rotor2.forward(c);
+    c = rotor1.forward(c);
+    // Reflector
+    c = charToNum(reflector[c]);
+    // Rotors backward
+    c = rotor1.backward(c);
+    c = rotor2.backward(c);
+    c = rotor3.backward(c);
+    // Plugboard out
+    c = plugboard[c];
+    result += numToChar(c);
+  }
+  return result;
+}
+
+function processEnigma() {
+  const input = document.getElementById('enig-input').value;
+  if (!input) { showAlert('enig', 'Masukkan teks terlebih dahulu!'); return; }
+
+  const r1type = document.getElementById('rotor1-type').value;
+  const r1pos  = (document.getElementById('rotor1-pos').value || 'A').toUpperCase()[0];
+  const r1ring = parseInt(document.getElementById('rotor1-ring').value) || 1;
+  const r2type = document.getElementById('rotor2-type').value;
+  const r2pos  = (document.getElementById('rotor2-pos').value || 'A').toUpperCase()[0];
+  const r2ring = parseInt(document.getElementById('rotor2-ring').value) || 1;
+  const r3type = document.getElementById('rotor3-type').value;
+  const r3pos  = (document.getElementById('rotor3-pos').value || 'A').toUpperCase()[0];
+  const r3ring = parseInt(document.getElementById('rotor3-ring').value) || 1;
+  const reflType   = document.getElementById('enig-reflector').value;
+  const plugboard  = document.getElementById('enig-plugboard').value;
+
+  try {
+    const result = enigmaEncrypt(input, r1type,r1pos,r1ring, r2type,r2pos,r2ring, r3type,r3pos,r3ring, reflType, plugboard);
+    document.getElementById('enig-output').value = result;
+    showAlert('enig', `✓ Berhasil! Rotor: ${r1type}(${r1pos}) ${r2type}(${r2pos}) ${r3type}(${r3pos}) | Reflektor: UKW-${reflType}`, 'success');
+  } catch(e) { showAlert('enig', e.message); }
+}
+
+function resetEnigmaDefaults() {
+  document.getElementById('rotor1-type').value = 'III';
+  document.getElementById('rotor1-pos').value = 'A';
+  document.getElementById('rotor1-ring').value = '1';
+  document.getElementById('rotor2-type').value = 'II';
+  document.getElementById('rotor2-pos').value = 'A';
+  document.getElementById('rotor2-ring').value = '1';
+  document.getElementById('rotor3-type').value = 'I';
+  document.getElementById('rotor3-pos').value = 'A';
+  document.getElementById('rotor3-ring').value = '1';
+  document.getElementById('enig-reflector').value = 'B';
+  document.getElementById('enig-plugboard').value = '';
+  showAlert('enig', 'Setting default telah dipulihkan.', 'info');
+}
+
+// =========================================================
+// INIT
+// =========================================================
+updatePlayfairMatrix();
+updateHillMatrix();
+fillDefaultMatrix();
+lucide.createIcons();
+</script>
+</body>
+</html>
